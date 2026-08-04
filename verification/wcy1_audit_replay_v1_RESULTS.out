@@ -1,0 +1,19 @@
+PASS [tab] AND3 matches paper table
+PASS [tab] OR3 matches paper table
+PASS [A5] generators preserve 0
+PASS [A6] NOT3 escapes T1 and T2
+PASS [A7] NOT3 escapes M_tau for all 6 total orders
+PASS [A8] AND3 escapes P_pi (witness (0,1))
+PASS [A8v] paper's values: AND3(1,2)=2, pi(AND3(0,1))=pi(0)=1
+PASS [A9] AND3 escapes affine L3 (27/27 refuted)
+PASS [A9r] NOT3 IS affine (2x mod 3) -- misstep guard
+PASS [A10] all generators preserve theta
+PASS [B] IG(0,0Ext)=0 and IG(0,e)=adm(e) in {1,2}
+PASS [B7] UNKNOWN-fiber quotient has <= 3 classes (here exactly 3)
+PASS [B15] saturation R0(F,U) = D
+PASS [C2] floor(E/eps) is the exact event bound (randomized)
+PASS [C6] linearized lexicographic measure strictly decreases; terminates
+PASS [D] swap geometry: s invariant, d sign-flips, Fix = diagonal
+PASS [D-OC] UNK,CON fixed; TRU<->FAL swapped; equal strength, opposite direction
+
+ALL PASS

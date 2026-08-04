@@ -1,0 +1,1588 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1.1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage[colorlinks=true,linkcolor=blue,citecolor=blue,urlcolor=blue]{hyperref}
+\usepackage{booktabs,array}
+
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}{Lemma}
+\newtheorem{proposition}{Proposition}
+\newtheorem{corollary}{Corollary}
+\newtheorem{definition}{Definition}
+\theoremstyle{remark}
+\newtheorem*{remark}{Remark}
+\newtheorem*{scopenote}{Scope note}
+
+\newcommand{\ANDt}{\ensuremath{\mathrm{AND}_3}}
+\newcommand{\ORt}{\ensuremath{\mathrm{OR}_3}}
+\newcommand{\NOTt}{\ensuremath{\mathrm{NOT}_3}}
+\newcommand{\Ext}{\ensuremath{\mathsf{Ext}}}
+\newcommand{\adm}{\ensuremath{\mathrm{adm}}}
+\newcommand{\IG}{\ensuremath{\mathrm{IG}}}
+\newcommand{\DG}{\ensuremath{\mathrm{DG}}}
+\newcommand{\Clo}{\ensuremath{\mathrm{Clo}}}
+\newcommand{\Pol}{\ensuremath{\mathrm{Pol}}}
+\newcommand{\UNKNOWN}{\ensuremath{\mathsf{UNKNOWN}}}
+\newcommand{\CONFLICT}{\ensuremath{\mathsf{CONFLICT}}}
+\newcommand{\nullE}{\ensuremath{0_{\Ext}}}
+\newcommand{\Fix}{\ensuremath{\mathrm{Fix}}}
+\newcommand{\Flip}{\ensuremath{\mathrm{Flip}}}
+\newcommand{\Lmix}{\ensuremath{\mathcal{L}}}
+
+\title{Finite-Energy Epistemic Logic with Conservative Pointed Extension
+and Negation Geometry}
+\author{Won Chul Yang\\ \small Independent Researcher, Seoul, Republic of Korea\\
+\small \texttt{lamb5228@snu.ac.kr}}
+\date{Public edition v1.0 --- 2026}
+
+\begin{document}
+\maketitle
+
+\begin{center}\small\itshape
+Revised from the March 2026 preprint (an earlier draft circulated under the
+working title ``Finite-energy epistemic logic with T0-preserving open
+updates''; the present title is canonical). The Lean~4 companion described
+in Section~\ref{sec:artifacts} and Appendix~E is now complete: the typed
+pointed-channel layer (Theorem~\ref{thm:conservative}, all three parts, at
+full term level), the finite-energy layer (Lemma~\ref{lem:C2} and the
+canonical lexicographic termination package), and the swap geometry
+(Proposition~\ref{prop:swap} and its OC specialization) are
+machine-checked, alongside the previously mechanized obstruction core. All
+Lean statements carry kernel axiom profile at most \texttt{[propext,
+Quot.sound]}; no \texttt{native\_decide}, no \texttt{sorry}, no mathlib.
+\end{center}
+
+\begin{abstract}
+This paper studies one exact boundary in a logic of explicit unresolved
+states: when a resolved state becomes reachable from universal internal
+zero under typed open update without changing the closed $T_0$-preserving
+core. Working in the WCY-OC ternary setting, we treat internal closure,
+admissible open update, finite episode cost, and negation geometry as
+distinct formal layers that make this boundary explicit. We prove four main
+claims. First, designated-zero preservation $T_0$ remains the load-bearing
+obstruction law for internal unknown-resolution, while the surrounding
+obstruction profile can be audited without claiming full maximal-clone
+uniqueness. Second, a pointed external channel together with a compatible
+information gate yields a conservative extension of the closed
+$T_0$-preserving core: closed-core interpretations are unchanged, the mixed
+calculus preserves pointed zero, and any transition from \UNKNOWN{} at
+universal internal zero to the resolved layer requires admitted nonnull
+external input. Third, if each genuine void-resolution event has strictly
+positive cost and each reasoning episode has finite available energy, then
+only finitely many such events can occur in that episode. Fourth,
+realizations of negation that retain decodable source content after
+complementary materialization require pair-like carrier capacity; in the
+state-preserving spatial regime used by WCY-OC, this appears as a
+fixed-point/flip decomposition of the dual-rail realization. The paper is
+accompanied by a Lean~4 companion that machine-checks the audited
+obstruction core, the typed information-gate theorem at term level, the
+finite event-bound and termination lemmas, and the swap geometry used in
+the negation analysis, together with an exhaustive audit replay of the
+finite claims.
+\end{abstract}
+
+\noindent\textbf{Keywords.} epistemic logic; nonclassical logic; explicit
+unknowns; conservative pointed extension; information gates; finite-energy
+reasoning; negation geometry; formal verification; Lean~4
+
+\section{Introduction}
+
+Many reasoning systems can express beliefs, scores, or preferences, but far
+fewer can express the boundary between what is known, what is contradicted,
+and what remains unresolved. That boundary is not a cosmetic feature. If a
+system cannot explicitly represent unresolved states, then it becomes
+difficult to distinguish ignorance from contradiction, and difficult to say
+when a transition from uncertainty to resolution was internally inferred or
+externally grounded. This is where the present work begins.
+
+The formal problem is sharper than ordinary uncertainty handling. A sound
+internal calculus should not produce resolved content from universal
+ignorance by closure alone. At the same time, practical reasoning systems
+must move from unresolved to resolved states repeatedly. The tension is
+therefore not between caution and usefulness; it is between internal
+preservation laws and legitimate open updates. WCY-OC provides a setting in
+which that tension can be formalized rather than discussed rhetorically.
+
+The manuscript should therefore be read as a boundary paper rather than as
+an ontology-maximizing one. Its chosen observable is the exact boundary
+between closed $T_0$-preserving reasoning and typed admissible resolution
+from universal internal zero. Theorems, appendix refinements, and artifact
+witnesses matter here only insofar as they make that boundary sharper, more
+auditable, or more explicitly costed.
+
+The paper makes four central claims. First, in the ternary WCY-OC core,
+$T_0$ is the load-bearing designated-zero preservation law for internal
+unknown-resolution, and the surrounding obstruction profile can be audited
+without claiming that no other invariant survives. Second, a pointed
+external channel together with a compatible information gate yields a
+conservative extension of the closed $T_0$-preserving core: closed-core
+interpretations are unchanged, the mixed calculus preserves pointed zero,
+and any transition from \UNKNOWN{} at universal internal zero to the
+resolved layer requires admitted nonnull external input. Third, finite
+episode energy bounds the number of positive-cost void-resolution events.
+Fourth, realizations of negation that preserve access to source and target
+information require dimensional coupling, and in the dual-rail realization
+this requirement appears as a fixed-point/flip decomposition that separates
+directionless from directional content. Together these claims define a
+formal picture in which unknown resolution, finite resources, and negation
+are structurally linked.
+
+The paper sits at an intersection of several established lines of work. The
+obstruction-language background comes from classical function algebra and
+clone theory, especially Post's analysis of Boolean function classes and
+the later finite-algebra classification tradition associated with Rosenberg
+and Lau \cite{post,rosenberg,lau}. The insistence on distinguishing
+unresolved from contradictory states is philosophically adjacent to
+Belnap's four-valued logic, even though the present paper remains ternary
+rather than bilattice-based \cite{belnap}. The open-update stance is closer
+in spirit to explicit information-update formalisms in dynamic epistemic
+logic than to hidden closure steps \cite{vanditmarsch}. The finite-energy
+layer is also deliberately modest: it is not a full thermodynamic
+derivation, but a resource-accounting layer informed by the classical
+distinction between logical irreversibility and physical cost
+\cite{landauer,bennett}. Likewise, the information-accounting language is
+backgrounded by Shannon's classical theory rather than by a new entropy
+theorem \cite{shannon}.
+
+The novelty of the paper is not to replace those traditions with a new
+umbrella vocabulary. It is to combine a narrow algebraic claim, a
+conservative typed open-update theorem, a finite-episode event theorem, and
+a geometric proposition about negation into one executable logic of
+explicit unresolved states. The accompanying repository contains the Lean~4
+companion \texttt{wcy\_oc\_lean}, which machine-checks the paper-core
+lemmas behind Appendix~A, Appendix~B, Appendix~C, and the swap geometry
+used by Proposition~\ref{prop:swap} and Appendix~D, together with an
+exhaustive audit replay of the finite claims; see
+Section~\ref{sec:artifacts} and Appendix~E. This is still a
+logic-and-mathematics paper rather than a dataset paper; the point is to
+narrow the gap between the theorem layer and machine-checked support
+without widening the ontology of the main paper.
+
+Relative to the baseline manuscript preserved elsewhere in the project, the
+present extended version makes one deliberate theorem-level upgrade and
+leaves the rest of the architecture largely intact. The upgrade is
+Claim~2: what was previously stated as a gate-level typed open-update fact
+is here lifted to a conservative pointed extension theorem for the mixed
+calculus generated by $F\subseteq T_0$ and \IG. Closed-core interpretations
+are preserved, pointed zero survives throughout the mixed term language,
+and resolution at universal internal zero is forced to expose nonnull
+external source. This sharper formulation is the main reason for the
+extended version to exist, and it should be read as a strengthening of the
+paper's core rather than as a widening into a different ontology.
+
+At appendix level, the open-update side is also sharpened beyond the
+baseline by identifying a quotient hierarchy for pointed-zero mixed terms:
+the one-step \UNKNOWN-fiber quotient, its reachable-profile lift, and, in
+the intended nontrivial WCY-OC regime, saturation to the full column
+quotient. These additions remain subordinate to the main four-claim package
+and are not promoted as new main-text theorems.
+
+\paragraph{What changed in this edition.}
+The proof and artifact layers were audited end-to-end: every finite or
+enumerable claim of the paper was replayed by machine (all seventeen checks
+pass; the replay ships with the artifact), and the Lean companion was
+completed to match the paper's own map of it. The mechanization now covers
+Theorem~\ref{thm:conservative} at full term level (not only the gate-level
+base cases), the finite-energy event bound together with the canonical
+lexicographic termination package, and the swap geometry with its discrete
+OC specialization --- in addition to the previously mechanized obstruction
+core and a coatom-maximality theorem for $T_0$ that goes beyond the claims
+of this paper (see Appendix~E). No mathematical error was found in any
+layer.
+
+\section{Formal Setup}
+
+\subsection{Domain and Gate Family}
+
+Let $D=\{0,1,2\}$, where 0 denotes \UNKNOWN, 1 denotes the TRUE family, and
+2 denotes the FALSE family. We consider the ternary gate family generated
+by \ANDt, \ORt, and \NOTt, with the intended operational behavior
+\[
+\begin{array}{c|ccc}
+\ANDt & 0 & 1 & 2\\\hline
+0 & 0 & 0 & 0\\
+1 & 0 & 1 & 2\\
+2 & 0 & 2 & 2
+\end{array}
+\qquad\qquad
+\begin{array}{c|ccc}
+\ORt & 0 & 1 & 2\\\hline
+0 & 0 & 1 & 2\\
+1 & 1 & 1 & 1\\
+2 & 2 & 1 & 2
+\end{array}
+\]
+and $\NOTt(0)=0$, $\NOTt(1)=2$, $\NOTt(2)=1$.
+
+The key asymmetry is that 0 is not merely a midpoint on a confidence axis.
+It is a designated unresolved state. This matters because the fixed clause
+$\NOTt(0)=0$ is exactly what keeps $T_0$ alive in the ternary setting.
+
+\subsection{Preservation Language}
+
+We use $T_0$ in the standard preservation sense:
+$f\in T_0 \iff f(0,\dots,0)=0$. Operationally, $T_0$ says that universal
+internal ignorance cannot be transformed into a resolved state by the
+internal operation alone. In the present paper, $T_0$ is not treated as an
+arbitrary algebraic constraint. It is the formal expression of the claim
+that resolution cannot be created from null internal support.
+
+We also refer to the other obstruction families that arise in the Boolean
+and ternary analyses, but only in an audited and explicitly delimited
+sense. The main theorem is therefore not a broad classification survey or a
+full maximal-clone uniqueness theorem. Its narrower purpose is to identify
+the designated-zero preservation law that remains load-bearing for internal
+unknown-resolution, while Appendix~A records the surrounding obstruction
+profile and the ancillary invariants that still survive.
+
+\subsection{Typed Epistemic Traces}
+
+The logic is paired with a typed trace language whose main phases are:
+observation, inference, action, exception, and explicit unknown marking.
+The trace language matters because it gives a serialized witness form for
+the formal objects introduced in the mathematics. In particular, explicit
+unknown lines, source references, gate states, and budget tags later serve
+as machine-checkable witnesses for theorems about unresolved states, open
+updates, and finite-energy bounds.
+
+\subsection{Information Gate}
+
+We define an open-update interface $\IG: D\times\Ext\to D$ where the first
+argument is an internal state and the second argument denotes an external
+information channel. Here \Ext{} is treated as a pointed external domain
+with distinguished null input \nullE, together with an admissibility map
+$\adm:\Ext\to D$ satisfying $\adm(\nullE)=0$ and $\adm(e)\in\{1,2\}$ for
+$e\ne\nullE$. The defining constraints are $\IG(0,\nullE)=0$ and
+$\IG(0,e)=\adm(e)$ for every $e\ne\nullE$.
+
+The point is not to break $T_0$, but to state precisely when $T_0$ does and
+does not apply. When both the internal and external inputs are zero, the
+result remains zero. When nonzero information enters through the external
+channel, the compatibility clause forces the update to land in the
+admissible resolved layer, so state change is permitted as an explicit open
+update rather than as an illicit internal jump.
+
+\subsection{Geometry of Negation in the Dual-Rail Realization}
+
+To sharpen the negation theorem we temporarily move from the ternary symbol
+set $D$ to the minimal dual-rail realization that implements it. Let
+$P:\mathbb{R}^2\to\mathbb{R}^2$ be the rail-swap involution
+$P(e_+,e_-)=(e_-,e_+)$. Then the carrier decomposes as
+$\mathbb{R}^2=\Fix(P)\oplus\Flip(P)$ with $\Fix(P)=\mathrm{span}\{(1,1)\}$
+and $\Flip(P)=\mathrm{span}\{(1,-1)\}$. Writing a state as
+$(e_+,e_-)=s(1,1)+d(1,-1)$, we obtain the strength coordinate
+$s=(e_++e_-)/2$ and the direction coordinate $d=(e_+-e_-)/2$.
+
+The involution $P$ preserves $s$ and flips the sign of $d$. In the
+discretized OC realization over $\{0,1\}^2$, $\UNKNOWN=(0,0)$ and
+$\CONFLICT=(1,1)$ lie in $\Fix(P)$, while $\mathrm{TRUE}=(1,0)$ and
+$\mathrm{FALSE}=(0,1)$ share the same strength and opposite direction.
+Appendix~D records only the local pair-capacity argument, the
+state-preserving branch, and the two-rail geometry needed for
+Theorem~\ref{thm:coupling} and Proposition~\ref{prop:swap}.
+
+\subsection{Episode Energy}
+
+\begin{definition}[Episode Energy]
+For a finite reasoning episode $\tau$, let $E_\tau$ denote the total energy
+available over that episode, including explicitly admitted external
+contributions.
+\end{definition}
+
+This finite-episode formulation repairs a structural ambiguity in earlier
+drafts. A timeless closed-world constant and an open-system increasing
+quantity cannot play the same formal role. The present formulation
+preserves the open-system interpretation while still allowing a precise
+event-bound theorem. It should be read as a logic-level resource model, not
+as a full physical reduction of computation cost.
+
+We assume the following standing conditions.
+\begin{itemize}
+\item[\textbf{A1}] (Node Energy Conservation) Each node has bounded
+  dual-rail energy.
+\item[\textbf{A2$'$}] (Finite Episode Energy) For every finite episode
+  $\tau$, $E_\tau<\infty$.
+\item[\textbf{A3}] (T0 Preservation for Internal Operations) Every internal
+  operation preserves universal zero.
+\item[\textbf{A4}] (Monotone Reference Order) Trace references point
+  backward, so reasoning dependencies form an acyclic graph.
+\end{itemize}
+
+\section{Theorem I: \texorpdfstring{$T_0$}{T0} as the Load-Bearing
+Designated-Zero Obstruction}
+
+The Boolean analysis already suggests that negation is the crucial escape
+operator. In a two-valued setting, adding negation breaks several classical
+obstructions at once. The ternary setting changes that picture because
+\UNKNOWN{} is now a designated value and $\NOTt(0)=0$. The question is
+therefore whether the ternary lift reintroduces multiple obstructions or
+only one.
+
+\begin{theorem}[Audited Obstruction Profile and Load-Bearing $T_0$]
+\label{thm:T1}
+Let $F=\Clo\{\ANDt,\ORt,\NOTt\}$ over $D=\{0,1,2\}$ with the operations
+defined in Section~2 and 0 interpreted as \UNKNOWN. Then $F\subseteq T_0$.
+Moreover, $F$ is not contained in $T_1$, $T_2$, any total-order
+monotonicity family on $D$, the prime-permutation class generated by the
+3-cycle on $D$, or the affine family over $\mathrm{GF}(3)$. At the same
+time, Appendix~A records a surviving nontrivial equivalence relation, so
+the present theorem does not claim full maximal-clone uniqueness. Its point
+is narrower: relative to internal unknown-resolution, $T_0$ is the
+load-bearing designated-zero preservation law for the ternary WCY-OC core.
+\end{theorem}
+
+\begin{proof}[Proof sketch]
+The containment part is immediate because all three generators preserve 0.
+Escape from $T_1$ and $T_2$ is witnessed by $\NOTt(1)=2$ and $\NOTt(2)=1$.
+Escape from every total-order monotonicity family follows because \NOTt{}
+swaps 1 and 2, and so reverses whichever of those two values is ordered
+first. Escape from the prime-permutation class is witnessed by the 3-cycle
+$\pi=(012)$ together with \ANDt. Escape from the affine family is witnessed
+by \ANDt, whereas \NOTt{} itself is affine over $\mathrm{GF}(3)$ and
+therefore cannot serve as the affine escape witness. Appendix~A gives the
+exact family definitions, gate tables, witness arguments, and the surviving
+equivalence relation used as the scope-limiting counterweight to uniqueness
+rhetoric. The broader clone-theoretic backdrop is classical
+\cite{post,rosenberg,lau}, but the present theorem is intentionally
+narrower than a full Rosenberg-complete classification claim.
+\end{proof}
+
+The significance of $T_0$ is not that it is the only algebraic invariant of
+the clone. It is that $T_0$ is the designated-zero preservation law that
+directly governs the impossibility of internal unknown resolution. In that
+sense the problem is concentrated at a single formal boundary even though
+ancillary invariants may also survive.
+
+\section{Theorem II: Information Gates as Conservative
+\texorpdfstring{$T_0$}{T0}-Preserving Open Updates}
+
+Once $T_0$ is isolated as the load-bearing designated-zero obstruction for
+internal unknown-resolution, the natural question is whether \UNKNOWN{}
+resolution can occur without violating it. The answer depends on separating
+internal closure from open update. $T_0$ constrains operations whose
+relevant inputs are all zero. It does not prohibit state change when
+nonzero information arrives through an explicitly modeled external channel.
+
+The gate-level clauses from Section~2 and Appendix~B can be lifted to a
+mixed term calculus built from $T_0$-preserving internal operations
+together with typed open updates. This is the form needed to show that open
+resolution is not merely a local exception, but a conservative pointed
+extension of the closed internal core. Let $F$ be a family of internal
+operations on $D$ such that $F\subseteq T_0$. In particular, the WCY-OC
+internal core isolated in Theorem~\ref{thm:T1} satisfies this hypothesis.
+
+\begin{definition}[Mixed Pointed Extension of the Closed Core]
+Fix a pointed external channel $(\Ext,\nullE,\adm)$ as in Section~2, and
+let $\IG:D\times\Ext\to D$ be compatible with that channel. For internal
+variables $x_1,\dots,x_n$ of sort $D$ and external token variables
+$\epsilon_1,\dots,\epsilon_m$ of sort \Ext, define the mixed term language
+$\Lmix(F,\IG)$ inductively as follows: (1) each $x_i$ is a $D$-term;
+(2) if $f\in F$ is $k$-ary and $t_1,\dots,t_k$ are $D$-terms, then
+$f(t_1,\dots,t_k)$ is a $D$-term; (3) if $t$ is a $D$-term and $\epsilon_j$
+is an external token variable, then $\IG(t,\epsilon_j)$ is a $D$-term. The
+sublanguage generated without \IG{} and without external variables is
+called the closed core.
+\end{definition}
+
+\begin{lemma}[Closed-Core Embedding]
+If a term $t$ lies in the closed core, then its interpretation in
+$\Lmix(F,\IG)$ agrees exactly with its interpretation in the internal
+calculus generated by $F$.
+\end{lemma}
+
+\begin{proof}[Proof sketch]
+Adjoining \IG{} and external variables does not alter the interpretation of
+terms that do not use them. Hence every closed-core term keeps its original
+internal meaning inside the extended language.
+\end{proof}
+
+\begin{lemma}[Pointed-Zero Preservation for Mixed Terms]
+Every $D$-term $t$ in $\Lmix(F,\IG)$ satisfies
+$t(0,\dots,0;\,\nullE,\dots,\nullE)=0$.
+\end{lemma}
+
+\begin{proof}[Proof sketch]
+The proof is by induction on term formation. The variable case is
+immediate. If $t=f(t_1,\dots,t_k)$ with $f\in F$, then by the induction
+hypothesis each $t_i$ evaluates to 0 at the pointed all-zero/all-null
+input, and since $F\subseteq T_0$ one has $f(0,\dots,0)=0$. If
+$t=\IG(u,\epsilon_j)$, then the induction hypothesis gives
+$u(0,\dots,0;\,\nullE,\dots,\nullE)=0$, while $\epsilon_j$ evaluates to
+\nullE, so compatibility yields
+$t(0,\dots,0;\,\nullE,\dots,\nullE)=\IG(0,\nullE)=0$.
+\end{proof}
+
+\begin{theorem}[Conservative Pointed Extension by Typed Open Update]
+\label{thm:conservative}
+Let $F\subseteq T_0$, let $(\Ext,\nullE,\adm)$ be a pointed external
+channel, and let $\IG:D\times\Ext\to D$ be a compatible information gate.
+Then $\Lmix(F,\IG)$ is a conservative pointed extension of the closed
+internal core in the following sense.
+\begin{enumerate}
+\item \textbf{Closed-core conservativity.} If a term $t$ lies in the
+  closed core, then its interpretation in $\Lmix(F,\IG)$ agrees exactly
+  with its interpretation in the internal calculus generated by $F$.
+\item \textbf{Pointed-zero preservation of the extension.} Every $D$-term
+  $t\in\Lmix(F,\IG)$ satisfies $t(0,\dots,0;\,\nullE,\dots,\nullE)=0$.
+\item \textbf{External-source necessity for resolution at internal zero.}
+  If for some external assignment $(e_1,\dots,e_m)$ one has
+  $t(0,\dots,0;\,e_1,\dots,e_m)\in\{1,2\}$, then $e_j\ne\nullE$ for at
+  least one $j$.
+\end{enumerate}
+In particular, adjoining \IG{} does not create any closed-core
+counterexample to $T_0$. Resolution from \UNKNOWN{} to the resolved layer
+in the extended calculus occurs only through admitted nonnull external
+input.
+\end{theorem}
+
+\begin{proof}[Proof sketch]
+Part~(1) is the closed-core embedding lemma above. Part~(2) is the
+preceding induction lemma. For part~(3), suppose instead that every
+external input were null, i.e.\ $e_1=\dots=e_m=\nullE$. Then part~(2) gives
+$t(0,\dots,0;\,e_1,\dots,e_m)=0$, contrary to the hypothesis that the
+value lies in $\{1,2\}$. Therefore at least one external token must be
+nonnull.
+\end{proof}
+
+This strengthened form is the formal heart of the paper. It explains why
+explicit unknown marking is not merely good annotation practice. It is the
+boundary marker required to distinguish two different kinds of state
+change: internal closure in a $T_0$-preserving core and open resolution
+through admitted external input. In that sense the proposal is closer to
+explicit update semantics than to any account that treats resolution as an
+untyped internal jump \cite{vanditmarsch}.
+
+\begin{corollary}
+Any sound account of \UNKNOWN{} resolution in the present framework must
+distinguish internal closure from typed open update. Equivalently, any
+formalism that collapses the pointed null external input with admitted
+nonnull external input must either abandon pointed-zero preservation for
+the mixed calculus or misdescribe an open update as an internal closure
+step.
+\end{corollary}
+
+\subsection{Restricted Dual Interface: Discrimination Gate}
+
+The current paper does not attempt a full four-valued conflict logic, but
+the same typed-interface perspective suggests a narrow dual to \IG{} for
+realizations that explicitly represent conflict states. The preceding
+theorem explains why \IG{} can be promoted to a main-text theorem while
+\DG{} remains only an extension point: the \IG{} side inherits a pointed
+designated-zero law from the closed core together with typed admissibility
+from the external channel, whereas the richer conflict layer has not yet
+been axiomatized at comparable strength.
+
+\begin{definition}[Restricted Discrimination Gate]
+Let $C$ denote an explicit conflict layer of a realization, and let
+$\mathsf{Crit}$ denote externally admitted criteria. A restricted
+discrimination gate is a typed map $\DG: C\times\mathsf{Crit}\to(C
+\text{ or } R)$ where $R$ is the resolved layer, zero criterion leaves the
+conflict state unchanged, and nonzero criterion may map the conflict state
+to one of the admissible resolved states.
+\end{definition}
+
+In the present paper \DG{} is only a disciplined extension point. Unlike
+\IG, it is not yet promoted to a full theorem because the richer conflict
+layer and its preservation law are not yet axiomatized at the same level of
+rigor as $T_0$.
+
+\section{Theorem III: Finite-Energy Event Bound}
+
+Open updates make legitimate resolution possible, but they do not by
+themselves guarantee good behavior. A void-resolution process may recurse:
+resolving one unknown can reveal another. Without a resource argument,
+nothing prevents the formalism from tolerating unbounded chains of genuine
+resolving acts. The finite-energy layer is introduced to exclude that
+failure mode.
+
+\begin{theorem}[Finite-Energy Event Bound]\label{thm:energy}
+Assume a finite episode $\tau$ with $E_\tau<\infty$. Assume further that
+each genuine void-resolution event consumes at least
+$\epsilon_{\min}>0$. Then the number of such events in $\tau$ is at most
+$\lfloor E_\tau/\epsilon_{\min}\rfloor$. In particular, no episode contains
+infinitely many positive-cost void-resolution events.
+\end{theorem}
+
+\begin{proof}[Proof sketch]
+Each genuine resolving event consumes at least $\epsilon_{\min}$. A finite
+episode therefore contains at most $E_\tau/\epsilon_{\min}$ such events.
+Hence an infinite positive-cost resolution chain is impossible. The
+argument is elementary, but its consequence is important: the bound is not
+imposed by an external depth cap. It follows from internal resource
+accounting once the calculus is placed inside a finite episode. Appendix~C
+states this as a precise event-count lemma and then gives a separate
+lexicographic sufficient condition for full process termination.
+\end{proof}
+
+\begin{remark}
+This theorem bounds positive-cost resolution events, not arbitrary
+zero-cost administrative steps. Full process termination therefore requires
+either that every step consumes positive cost or that a separate
+well-founded progress measure be supplied for the free administrative
+layer. Appendix~C now also records a canonical appendix-level instantiation
+of that auxiliary measure under an additional finite line-budget
+assumption, while leaving Theorem~\ref{thm:energy} itself unchanged.
+\end{remark}
+
+\begin{proposition}[Energy Incompleteness]
+There may exist truths reachable in a richer episode that are unreachable
+within the energy budget of the current episode.
+\end{proposition}
+
+This is not a theorem about the impossibility of truth. It is a theorem
+about bounded reachability. The present framework does not claim a
+G\"odel-style limitation of formal principle. It claims a resource
+limitation on what can be reached within a finite reasoning episode. In
+that respect it is compatible with the broad reversible-computation lesson
+that logical structure and resource cost must be distinguished rather than
+collapsed into one notion \cite{landauer,bennett}.
+
+\section{Theorem IV: Dimensional Coupling for State-Preserving Negation}
+
+The last structural question concerns negation. The dual-rail realization
+suggests that negation cannot be realized while remaining on a single
+undecomposed carrier if one must preserve access to both the source content
+and its complement during realization. The theorem must be stated
+carefully. The issue is not whether a truth table for negation exists. The
+issue is what kind of carrier is required to realize it in a
+state-preserving way.
+
+\begin{theorem}[Dimensional Coupling for State-Preserving Negation]
+\label{thm:coupling}
+Consider a realization of negation in which, after complementary content is
+produced, the realized state must still retain a decodable source
+component. Any such realization requires a carrier with at least two
+concurrently readable state components. In the minimal WCY-OC realization
+this appears as a lift from $D$ to a product-like space, concretely
+instantiated by the dual-rail form.
+\end{theorem}
+
+\begin{proof}[Proof sketch]
+If the realized state must still expose a readable source component while
+also materializing complementary content, then the carrier must support
+simultaneous availability of at least two logically distinct pieces of
+state information. A single collapsed carrier that overwrites the source
+cannot satisfy that requirement. Appendix~D sharpens this into a
+pair-capacity theorem together with the state-preserving two-readout branch
+used here, where every such realization admits a faithful graph embedding
+into a product carrier. The dual-rail construction realizes the minimal
+explicit form of that simultaneous support.
+\end{proof}
+
+The point is not to insist that every abstract account of negation must
+literally be written as $D\times D$. The claim is narrower and stronger at
+the same time: realizations of negation that preserve source accessibility
+during execution require dimensional coupling. The WCY-OC dual-rail form is
+therefore not a stylistic embellishment but a structural necessity for that
+realization regime.
+
+\begin{proposition}[Fixed-Point/Flip Geometry of Swap Negation]
+\label{prop:swap}
+Let $P$ be the rail-swap involution on the dual-rail carrier
+$\mathbb{R}^2$. Then $\mathbb{R}^2=\Fix(P)\oplus\Flip(P)$ with
+$\Fix(P)=\mathrm{span}\{(1,1)\}$ and $\Flip(P)=\mathrm{span}\{(1,-1)\}$.
+Under $P$, the strength coordinate is preserved and the direction
+coordinate changes sign. Hence directionless states lie on the fixed-point
+line, while resolved polarity pairs occupy equal-strength
+opposite-direction positions.
+\end{proposition}
+
+\begin{proof}[Proof sketch]
+The eigenspaces of the swap involution are computed directly: $(1,1)$ is
+fixed and $(1,-1)$ changes sign. Every state decomposes uniquely into those
+two directions. The proposition does not itself prove dimensional coupling,
+but it explains what the coupled carrier is used to preserve: a readable
+strength component together with a signed direction component. Appendix~D
+keeps only this two-rail geometry and its OC specialization.
+\end{proof}
+
+\section{Artifacts and Mechanization}\label{sec:artifacts}
+
+The formal theory is accompanied by machine-checked companions with
+distinct jobs. Neither replaces the manuscript proofs; together they make
+the theorem layer inspectable and falsifiable.
+
+\textbf{The Lean~4 companion} (\texttt{wcy\_oc\_lean}, shipped with this
+edition; core Lean~4 only, no mathlib, no \texttt{native\_decide}, no
+\texttt{sorry}; kernel axiom profile at most \texttt{[propext,
+Quot.sound]}) covers:
+\begin{itemize}
+\item \textbf{the audited obstruction core} for \ANDt, \ORt, \NOTt{}
+  (\texttt{WcyOcLean.Ternary}, \texttt{WcyOcLean.Theory}): generator
+  preservation, the clone-closure Lemma~A.4 (\texttt{t0\_is\_clone},
+  \texttt{F\_subset\_T0}), and $T_0=\Pol(\{0\})$;
+\item \textbf{the typed pointed-channel theorem at full term level}
+  (\texttt{WcyOcLean.InformationGate}): pointed channels and compatible
+  gates (Definitions B.1--B.2), the gate-level Lemmas B.3--B.4, and
+  \textbf{Theorem~\ref{thm:conservative} in all three parts} ---
+  closed-core conservativity (\texttt{closed\_core\_conservative}),
+  pointed-zero preservation (\texttt{pointed\_zero}), and external-source
+  necessity (\texttt{external\_source\_necessity}, with an existential form
+  under decidable token equality) --- stated for an arbitrary internal
+  family $F\subseteq T_0$, with the WCY-OC core qualifying via
+  \texttt{F\_subset\_T0};
+\item \textbf{the finite event-bound and termination lemmas}
+  (\texttt{WcyOcLean.Energy}): the event-count Lemma~\ref{lem:C2}
+  (\texttt{event\_count\_bound}), its budget-failure contrapositive, and
+  the canonical lexicographic termination package of Lemma~\ref{lem:C3} /
+  Proposition~\ref{prop:C6} via a linearized measure, including a
+  constructive no-infinite-run theorem;
+\item \textbf{the two-rail swap geometry and the discrete OC
+  specialization} (\texttt{WcyOcLean.Swap},
+  \texttt{WcyOcLean.OcSpecialization}): the fixed/flip decomposition of
+  Proposition~\ref{prop:swap} in exact doubled-integer coordinates, the
+  diagonal fixed-point characterization, the state-preserving branch of
+  Appendix~D (graph realization and readout injectivity), and the
+  four-state OC table;
+\item \textbf{beyond the paper's claims} (\texttt{WcyOcLean.Coatom}): a
+  self-contained kernel proof that $T_0$ is a \emph{maximal} clone (coatom)
+  on $D$ --- strictly more than Theorem~\ref{thm:T1} asserts; the paper's
+  scope note (no full uniqueness claim) is unchanged.
+\end{itemize}
+
+\textbf{The audit replay}
+(\texttt{verification/wcy1\_audit\_replay\_v1.py}) exhaustively re-checks
+every finite or enumerable claim: the Section~2 gate tables, the full
+Appendix~A obstruction profile (including all six total orders and all
+twenty-seven affine candidates), the Appendix~B quotient hierarchy at
+artifact level (fiber classes and the saturation $R_0(F,U)=D$ of
+Proposition~\ref{prop:B15}), the Appendix~C arithmetic, and the Appendix~D
+geometry with its OC table. All seventeen checks pass; the frozen output
+ships alongside the script.
+
+The executable trace-witness layer described in earlier drafts (serialized
+explicit-unknown lines, gate states, budget tags, source references)
+remains a project-level artifact outside this repository; its role is
+witnessing, not proof, and nothing in the theorem layer depends on it.
+
+\section{Limitations and Future Work}
+
+The paper should be explicit about what it does not prove. First, the
+theory isolates $T_0$ as the load-bearing designated-zero preservation law
+for internal unknown-resolution, but it does not claim that no other
+invariant survives; Appendix~A records a surviving nontrivial equivalence
+relation that blocks any return to uniqueness rhetoric. Nor does the paper
+yet offer a complete treatment of richer conflict layers. The restricted
+\DG{} interface is therefore only a typed extension point, not a completed
+conflict theorem.
+
+Second, the finite-energy theorem is rigorous only at the level of
+positive-cost event bounds after the energy model is fixed at the episode
+level; stronger claims about full process termination or global resource
+derivation remain future work. On the open-update side, the appendices now
+identify both the canonical \UNKNOWN-fiber quotient and its pointed-zero
+mixed-term lift via the reachable-profile quotient. In the intended
+nontrivial WCY-OC specialization this lift saturates to the full column
+quotient, but general full-column and classwise-collapse analyses remain
+beyond the current manuscript. Third, Appendix~D is intentionally narrow:
+it keeps only the pair-capacity argument, the state-preserving branch, and
+the two-rail geometry actually used by Theorem~\ref{thm:coupling} and
+Proposition~\ref{prop:swap}. Fourth, the broader continuous and spectral
+negation program, including $\kappa_-$, NDF, and attention/MLP diagnostics,
+remains companion-note material until its invariants and proof obligations
+are more stable. The Lean companion shares that narrowness by design: it
+formalizes the paper-core results, not a larger ambient carrier theory.
+
+These are real limitations, but they no longer undermine the formal core.
+The four main theorems stand independently of those expansions.
+
+\section{Conclusion}
+
+The central contribution of the paper is a sharpened formal picture of one
+exact boundary. In the ternary WCY-OC setting, the question is not how much
+ontology can be attached to unresolved states, but when resolution can
+legitimately cross out of universal internal zero without changing the
+closed $T_0$-preserving core. In that setting, $T_0$ is the load-bearing
+designated-zero preservation law for internal unknown-resolution, and
+Appendix~A makes the surrounding obstruction profile explicit without
+overclaiming full maximal-clone uniqueness. The main strengthening of the
+extended manuscript is that typed open update is no longer treated merely
+as a gate-level exception clause: a pointed external channel together with
+a compatible information gate yields a conservative extension of the closed
+$T_0$-preserving core. Closed-core interpretations remain unchanged,
+pointed zero is preserved throughout the mixed calculus, and resolution
+from \UNKNOWN{} at universal internal zero forces admitted nonnull external
+source. Once reasoning episodes are given finite available energy and each
+genuine resolving act has positive cost, the number of such acts is
+bounded. Finally, the dual-rail geometry of negation splits the carrier
+into a fixed-point line and a flip line, clarifying why state-preserving
+realizations of negation require dimensional coupling. At appendix level,
+the open-update analysis is further refined by a quotient hierarchy for
+pointed-zero mixed terms, culminating in a WCY-OC-specific saturation
+result under the intended nontrivial regime; this remains an appendix
+refinement rather than a fifth main theorem. Together these results give
+WCY-OC a defensible status as a logic of explicit unresolved states under
+bounded, typed, conservative open update.
+
+\appendix
+
+\section{Obstruction-Class Audit Behind Theorem 1}
+
+\subsection{Scope of the audit}
+The main theorem should not claim more classification than it actually
+proves. This appendix therefore audits only the obstruction profile
+explicitly needed for Theorem~\ref{thm:T1}. Included in the audit are
+$T_0$, $T_1$, $T_2$, $M_\tau$ for arbitrary total orders $\tau$ on $D$, the
+prime-permutation class $P_\pi$ generated by the 3-cycle $\pi=(012)$, the
+affine family $L_3$ over $\mathrm{GF}(3)$, and the surviving equivalence
+relation $\theta=\{\{0\},\{1,2\}\}$. The appendix is not a full
+Rosenberg-complete maximal-clone classification.
+
+\subsection{Exact generator tables}
+Let $D=\{0,1,2\}$, with $0=\UNKNOWN$, $1=$ TRUE-family, and $2=$
+FALSE-family. The ternary generators are conservative conjunction with
+unresolved-state propagation and false dominance, liberal disjunction with
+unresolved-state ignoring and true dominance, and the involution fixing 0
+and swapping 1 and 2. Their exact tables are the same as those listed in
+Section~2.
+
+\subsection{Family definitions}
+
+\begin{definition}
+For an $n$-ary operation $f:D^n\to D$: $f\in T_0$ iff $f(0,\dots,0)=0$;
+$f\in T_1$ iff $f(1,\dots,1)=1$; $f\in T_2$ iff $f(2,\dots,2)=2$.
+\end{definition}
+
+\begin{definition}
+Let $\tau$ be any total order on $D$, and let $\le_\tau$ denote the induced
+componentwise product order on $D^n$. Then $f\in M_\tau$ iff
+$a\le_\tau b\implies f(a)\le_\tau f(b)$ for all input tuples $a,b$ of the
+same arity.
+\end{definition}
+
+\begin{definition}
+Let $\pi=(012)$ be the cyclic permutation of $D$. An $n$-ary operation
+$f:D^n\to D$ lies in $P_\pi$ iff
+$f(\pi(x_1),\dots,\pi(x_n))=\pi(f(x_1,\dots,x_n))$ for all inputs.
+\end{definition}
+
+\begin{definition}
+An $n$-ary map $f:D^n\to D$ lies in $L_3$ iff it is affine over
+$\mathrm{GF}(3)$, that is, iff there exist coefficients
+$a_0,\dots,a_n\in\mathrm{GF}(3)$ such that
+$f(x_1,\dots,x_n)=a_0+a_1x_1+\dots+a_nx_n \pmod 3$ for all inputs.
+\end{definition}
+
+\begin{definition}
+Let $\theta$ be the equivalence relation on $D$ with blocks
+$\{\{0\},\{1,2\}\}$. Then $\Pol(\theta)$ denotes the family of operations
+preserving $\theta$.
+\end{definition}
+
+\subsection{Closure lemma}
+
+\begin{lemma}\label{lem:A4}
+Let $K$ be any family of operations on $D$ that is closed under composition
+and contains all projections. If every generator in a generating set $G$
+belongs to $K$, then $\Clo(G)\subseteq K$. Equivalently, if some generator
+already fails to belong to $K$, then $\Clo(G)\not\subseteq K$.
+\end{lemma}
+
+\begin{proof}
+The first statement is the standard closure argument: every term operation
+built from generators in $G$ is obtained from projections and repeated
+composition, so it remains in $K$. The contrapositive gives the second
+statement. If a generator lies outside $K$, then the clone generated by $G$
+cannot be contained in $K$ because that generator itself already belongs to
+the clone.
+\end{proof}
+
+\subsection{The \texorpdfstring{$T_0$}{T0} containment witness}
+
+\begin{proposition}\label{prop:A5}
+Let $F=\Clo\{\ANDt,\ORt,\NOTt\}$. Then $F\subseteq T_0$.
+\end{proposition}
+
+\begin{proof}
+Each generator preserves 0: $\ANDt(0,0)=0$, $\ORt(0,0)=0$, $\NOTt(0)=0$.
+Hence each generator lies in $T_0$. Since $T_0$ is closed under composition
+and contains projections, Lemma~\ref{lem:A4} implies $F\subseteq T_0$.
+\end{proof}
+
+\subsection{Escape from \texorpdfstring{$T_1$ and $T_2$}{T1 and T2}}
+
+\begin{proposition}
+$F$ is not contained in $T_1$ and is not contained in $T_2$.
+\end{proposition}
+
+\begin{proof}
+The single witness \NOTt{} is enough for both claims: $\NOTt(1)=2\ne 1$ and
+$\NOTt(2)=1\ne 2$. Hence $\NOTt\notin T_1$ and $\NOTt\notin T_2$.
+Lemma~\ref{lem:A4} implies $F\not\subseteq T_1$ and $F\not\subseteq T_2$.
+\end{proof}
+
+\subsection{Escape from total-order monotonicity}
+
+\begin{proposition}
+For every total order $\tau$ on $D$, $F$ is not contained in $M_\tau$.
+\end{proposition}
+
+\begin{proof}
+Fix any total order $\tau$ on $D$. Since $\tau$ is total, either
+$1<_\tau 2$ or $2<_\tau 1$. But \NOTt{} swaps 1 and 2. Therefore: if
+$1<_\tau 2$, monotonicity would require $\NOTt(1)\le_\tau\NOTt(2)$, that
+is, $2\le_\tau 1$, contradiction; if $2<_\tau 1$, monotonicity would
+require $\NOTt(2)\le_\tau\NOTt(1)$, that is, $1\le_\tau 2$, contradiction.
+Hence $\NOTt\notin M_\tau$ for every total order $\tau$ on $D$. By
+Lemma~\ref{lem:A4}, $F$ is not contained in any such monotonicity family.
+\end{proof}
+
+For the ordinary order $0<1<2$, \ORt{} already fails monotonicity because
+$(0,2)\le(1,2)$ but $\ORt(0,2)=2>1=\ORt(1,2)$.
+
+\subsection{Escape from the prime-permutation class}
+
+\begin{proposition}
+$F$ is not contained in $P_\pi$.
+\end{proposition}
+
+\begin{proof}
+Take $\pi=(012)$. Then $\ANDt(\pi(0),\pi(1))=\ANDt(1,2)=2$ while
+$\pi(\ANDt(0,1))=\pi(0)=1$. So $\ANDt(\pi(0),\pi(1))\ne\pi(\ANDt(0,1))$.
+Hence $\ANDt\notin P_\pi$, and by Lemma~\ref{lem:A4},
+$F\not\subseteq P_\pi$.
+\end{proof}
+
+\subsection{Escape from the affine family}
+
+\begin{proposition}
+$F$ is not contained in $L_3$.
+\end{proposition}
+
+\begin{proof}
+It is enough to show that \ANDt{} is not affine over $\mathrm{GF}(3)$.
+Assume for contradiction that $\ANDt(x,y)=a_0+a_1x+a_2y\pmod 3$ for some
+coefficients $a_0,a_1,a_2\in\mathrm{GF}(3)$. From the table one obtains
+$\ANDt(0,0)=0$, $\ANDt(1,0)=0$, $\ANDt(0,1)=0$, so $a_0=a_1=a_2=0$. But
+then the affine expression would be identically zero, contradicting
+$\ANDt(1,1)=1$. Therefore $\ANDt\notin L_3$, and Lemma~\ref{lem:A4} yields
+$F\not\subseteq L_3$.
+\end{proof}
+
+\begin{remark}
+This also clarifies a common misstep: \NOTt{} itself is affine over
+$\mathrm{GF}(3)$ because $\NOTt(x)=2x\pmod 3$. Thus \NOTt{} is not the
+affine escape witness. \ANDt{} is.
+\end{remark}
+
+\subsection{Surviving equivalence relation}
+
+\begin{proposition}\label{prop:A10}
+Let $\theta=\{\{0\},\{1,2\}\}$. Then every generator preserves $\theta$,
+and therefore $F\subseteq\Pol(\theta)$.
+\end{proposition}
+
+\begin{proof}
+For \NOTt, the block $\{0\}$ is fixed and the block $\{1,2\}$ is preserved
+because \NOTt{} swaps 1 and 2. For \ANDt, the output is 0 exactly when at
+least one input is 0, and otherwise the output stays in $\{1,2\}$. For
+\ORt, the output is 0 only at $(0,0)$, and every other input pair lands in
+$\{1,2\}$. Hence all generators preserve the split between the unresolved
+block and the resolved block. Lemma~\ref{lem:A4} then gives
+$F\subseteq\Pol(\theta)$.
+\end{proof}
+
+\subsection{Audited obstruction profile}
+
+\begin{theorem}[Audited Obstruction Profile]
+Let $F=\Clo\{\ANDt,\ORt,\NOTt\}$ over $D=\{0,1,2\}$ with the operations
+defined in Section~2. Then $F\subseteq T_0$. Moreover, $F$ is not contained
+in $T_1$, $T_2$, any total-order monotonicity family on $D$, the
+prime-permutation class $P_\pi$ for $\pi=(012)$, or $L_3$. At the same
+time, $F\subseteq\Pol(\theta)$ for $\theta=\{\{0\},\{1,2\}\}$. Thus the
+point of the main theorem is not full maximal-clone uniqueness. It is the
+narrower claim that $T_0$ is the load-bearing designated-zero preservation
+law for internal unknown-resolution in the present ternary core.
+\end{theorem}
+
+\begin{proof}
+Combine Propositions A.1 through A.6 above (Propositions~\ref{prop:A5}
+through~\ref{prop:A10}).
+\end{proof}
+
+\begin{scopenote}
+This appendix intentionally stops at the audited profile above. It does not
+claim a full Rosenberg-complete uniqueness theorem. On the contrary,
+Proposition~\ref{prop:A10} records a concrete surviving invariant beyond
+$T_0$, namely the resolved/non-resolved equivalence relation $\theta$.
+(The Lean companion additionally proves that $T_0$ is a maximal clone on
+$D$ --- see Appendix~E --- but the present paper's claims do not depend on
+that stronger fact.)
+\end{scopenote}
+
+\section{Typed Input Space for IG}
+
+This appendix records the pointed-channel support facts used by
+Theorem~\ref{thm:conservative} together with the collapsed artifact-level
+specialization. Lemmas~\ref{lem:B3}--\ref{lem:B4} are the gate-level base
+cases; the main text lifts them from single applications of \IG{} to
+arbitrary mixed terms built from $F\subseteq T_0$ and \IG.
+
+\subsection{Pointed external channel}
+
+\begin{definition}\label{def:B1}
+By a pointed external channel we mean a triple $(\Ext,\nullE,\adm)$ where
+\Ext{} is a set, $\nullE\in\Ext$ is a distinguished null token, and
+$\adm:\Ext\to D$ is an admissibility map satisfying $\adm(\nullE)=0$, and
+$\adm(e)\in\{1,2\}$ if $e\ne\nullE$.
+\end{definition}
+
+The element \nullE{} represents the absence of newly admitted external
+information. Nonzero external tokens are already typed into the resolved
+layer through \adm.
+
+\subsection{Typed information gate}
+
+\begin{definition}\label{def:B2}
+Given a pointed external channel $(\Ext,\nullE,\adm)$, an information gate
+compatible with that channel is a map $\IG:D\times\Ext\to D$ such that
+$\IG(0,\nullE)=0$; $\IG(0,e)=\adm(e)$ for every $e\ne\nullE$; internal
+closure and open update are not identified with one another.
+\end{definition}
+
+\subsection{Pointed-zero preservation lemma}
+
+\begin{lemma}\label{lem:B3}
+If $\IG:D\times\Ext\to D$ satisfies $\IG(0,\nullE)=0$, then \IG{} is
+$T_0$-preserving at the pointed universal-zero input.
+\end{lemma}
+
+\begin{proof}
+The theorem does not treat \Ext{} as another copy of $D$; it treats \Ext{}
+as a pointed carrier with one distinguished null token. Accordingly, the
+mixed interface has exactly one input at which both the internal state is
+designated zero and the external channel carries no admitted information,
+namely $(0,\nullE)$. By hypothesis, $\IG(0,\nullE)=0$. This is precisely
+the designated-zero preservation condition relevant to the typed
+open-update interface.
+\end{proof}
+
+\subsection{Open-update separation lemma}
+
+\begin{lemma}\label{lem:B4}
+Assume $\IG(0,\nullE)=0$ and $\IG(0,e)=\adm(e)$ for every $e\ne\nullE$.
+Then for every nonzero external token $e$, one has $\IG(0,e)\in\{1,2\}$.
+Hence the transition $\UNKNOWN\to$ resolved can occur without violating the
+pointed-zero preservation law.
+\end{lemma}
+
+\begin{proof}
+Fix $e\ne\nullE$. By the compatibility clause, $\IG(0,e)=\adm(e)$. By
+Definition~\ref{def:B1}, $\adm(e)\in\{1,2\}$. Therefore $\IG(0,e)$ lands in
+the resolved layer. At the same time, the mixed input under discussion is
+$(0,e)$, not $(0,\nullE)$, so the pointed universal-zero premise is not the
+relevant premise for this step. The resulting state change is thus not an
+internal counterexample to $T_0$; it is a typed open update whose effect is
+controlled by admissibility and compatibility.
+\end{proof}
+
+\subsection{UNKNOWN-fiber quotient}
+
+\begin{definition}\label{def:B5}
+Let $U:D\times\Ext\to D$ be any map satisfying $U(0,\nullE)=0$ and
+$U(0,e)\in\{1,2\}$ for every $e\ne\nullE$. Define an equivalence relation
+on \Ext{} by $e\sim^U_{\mathrm{fib}}e' \iff U(0,e)=U(0,e')$. The quotient
+$\Ext/\sim^U_{\mathrm{fib}}$ is called the \UNKNOWN-fiber quotient of $U$.
+\end{definition}
+
+\subsection{Canonical quotient typing on the UNKNOWN fiber}
+
+\begin{proposition}
+Let $U:D\times\Ext\to D$ satisfy the hypotheses of
+Definition~\ref{def:B5}. Then the map
+$\adm_U:\Ext/\sim^U_{\mathrm{fib}}\to D$, $\adm_U([e])=U(0,e)$, is
+well-defined, satisfies $\adm_U([\nullE])=0$, and maps every nonnull class
+to the resolved layer $\{1,2\}$. Thus the external typing visible at the
+\UNKNOWN{} row is canonically recovered from $U$ itself.
+\end{proposition}
+
+\begin{proof}
+Well-definedness is immediate from the definition of
+$\sim^U_{\mathrm{fib}}$: if $[e]=[e']$, then $U(0,e)=U(0,e')$, so
+$\adm_U([e])=\adm_U([e'])$. The null-class statement is
+$\adm_U([\nullE])=U(0,\nullE)=0$. If $[e]\ne[\nullE]$, then in particular
+$e\ne\nullE$, since every element equivalent to \nullE{} must have the same
+value $U(0,e)=U(0,\nullE)=0$, excluded by the second hypothesis. Hence
+$U(0,e)\in\{1,2\}$, so $\adm_U([e])$ lies in the resolved layer.
+\end{proof}
+
+\begin{corollary}\label{cor:B7}
+The \UNKNOWN-fiber quotient has at most three classes: the null class, the
+class of tokens resolving \UNKNOWN{} to 1, and the class of tokens
+resolving \UNKNOWN{} to 2. For a compatible information gate \IG,
+$\adm_{\IG}([e])=\IG(0,e)=\adm(e)$, so the theorem-level admissibility map
+factors canonically through the \UNKNOWN-fiber quotient.
+\end{corollary}
+
+\begin{proof}
+Only the values 0, 1, and 2 can occur on the \UNKNOWN{} row, and
+Definition~\ref{def:B5} identifies external tokens exactly by equality of
+those values. The final identity is the compatibility clause from
+Definition~\ref{def:B2}.
+\end{proof}
+
+\begin{scopenote}
+This appendix-level quotient is deliberately the smallest open-update
+quotient visible at the \UNKNOWN{} row. Richer quotients that track
+behavior on larger reachable state sets belong to the next expansion layer
+of the extended manuscript, not to the present appendix result.
+\end{scopenote}
+
+\subsection{Artifact-level specialization}
+
+The executable witness layer uses a collapsed specialization of the
+theorem-level objects: $\Ext_{\mathrm{art}}=D$, $\nullE=0$,
+$\adm=\mathrm{id}_D$. So the shipped helper
+\texttt{information\_gate(internal, external)} is a collapsed
+pointed-channel witness for the theorem layer. At the witness level the
+compatibility clause becomes the concrete identity
+$\texttt{information\_gate}(0,e)=e=\mathrm{id}_D(e)$ for every nonzero
+$e\in D$. This specialization is sufficient for witness generation and
+sanity-checking the theorem shape, but the theorem itself remains stated at
+the more abstract typed level above.
+
+The next appendix package lifts this one-step perspective from the
+\UNKNOWN{} row to the canonical quotient governing pointed-zero evaluation
+of arbitrary mixed terms.
+
+\subsection{Reachable-Profile Quotients for Pointed-Zero Mixed Terms}
+
+The \UNKNOWN-fiber quotient from Definition~\ref{def:B5} and
+Corollary~\ref{cor:B7} is exact for one-step open update at the 0 row. Once
+mixed terms are allowed to nest internal operations and open updates, the
+canonical quotient must be refined from row-0 behavior to behavior on the
+whole pointed-zero reachable set.
+
+\begin{definition}\label{def:B9}
+Let $F\subseteq T_0$, and let $U:D\times\Ext\to D$ be an open-update map.
+Define the zero-reachable state set $R_0(F,U)\subseteq D$ to be the least
+subset satisfying: $0\in R_0(F,U)$; if $f\in F$ is $k$-ary and
+$a_1,\dots,a_k\in R_0(F,U)$, then $f(a_1,\dots,a_k)\in R_0(F,U)$; if
+$a\in R_0(F,U)$ and $e\in\Ext$, then $U(a,e)\in R_0(F,U)$.
+\end{definition}
+
+Intuitively, $R_0(F,U)$ is the set of values actually reachable by mixed
+subterms when all internal variables start at 0.
+
+\begin{lemma}\label{lem:B10}
+The set $R_0(F,U)$ is exactly the set of values obtainable by evaluating
+mixed terms in $\Lmix(F,U)$ at all-zero internal input.
+\end{lemma}
+
+\begin{proof}[Proof sketch]
+For inclusion from term evaluation to $R_0(F,U)$, argue by induction on
+term formation. Internal variables evaluate to 0, and closure under $F$ and
+$U$ is built into Definition~\ref{def:B9}. For the converse, induct on the
+closure construction of $R_0(F,U)$. The base element 0 is realized by any
+internal variable at zero input. If $a=f(a_1,\dots,a_k)$, compose realizing
+terms for the $a_i$. If $a=U(b,e)$, take a realizing term for $b$ and
+append one application of $U(-,\epsilon)$ with $\epsilon$ assigned the
+token $e$.
+\end{proof}
+
+\begin{definition}
+Define an equivalence relation on \Ext{} by
+$e\equiv^{pt}_{F,U}e' \iff \forall a\in R_0(F,U),\ U(a,e)=U(a,e')$. Write
+$Q^{pt}_{F,U}:=\Ext/\equiv^{pt}_{F,U}$ for the reachable-profile quotient.
+\end{definition}
+
+\begin{theorem}\label{thm:B12}
+For every mixed term
+$t(x_1,\dots,x_n;\epsilon_1,\dots,\epsilon_m)\in\Lmix(F,U)$, there exists
+a unique map $\bar t^{pt}:(Q^{pt}_{F,U})^m\to D$ such that for all
+external assignments $(e_1,\dots,e_m)$,
+$t(0,\dots,0;\,e_1,\dots,e_m)=\bar t^{pt}([e_1],\dots,[e_m])$.
+Equivalently, pointed-zero evaluation of every mixed term depends only on
+the reachable-profile classes of the external tokens.
+\end{theorem}
+
+\begin{proof}[Proof sketch]
+It suffices to show that if $e_j\equiv^{pt}_{F,U}e'_j$ for all $j$, then
+$t(0,\dots,0;e_1,\dots,e_m)=t(0,\dots,0;e'_1,\dots,e'_m)$. Proceed by
+induction on term formation. Internal variables evaluate to 0, so there is
+nothing to prove. If $t=f(t_1,\dots,t_k)$ with $f\in F$, apply the
+induction hypothesis to each $t_i$ and then apply $f$. If
+$t=U(s,\epsilon_j)$, then by the induction hypothesis the subterm $s$ has
+the same pointed-zero value under the two assignments; call that value
+$a$. By Lemma~\ref{lem:B10} one has $a\in R_0(F,U)$. Since
+$e_j\equiv^{pt}_{F,U}e'_j$, the outer update also agrees:
+$U(a,e_j)=U(a,e'_j)$. Uniqueness of $\bar t^{pt}$ is immediate from
+surjectivity of the quotient map.
+\end{proof}
+
+\begin{corollary}
+The relation $\equiv^{pt}_{F,U}$ is the coarsest equivalence relation on
+\Ext{} through which pointed-zero evaluation of every mixed term factors.
+\end{corollary}
+
+\begin{proof}[Proof sketch]
+Suppose $e$ and $e'$ differ on some reachable state $a\in R_0(F,U)$, so
+that $U(a,e)\ne U(a,e')$. By Lemma~\ref{lem:B10} there exists a mixed term
+$s_a$ and an external assignment realizing $a$ at all-zero internal input.
+Then the one-step extension $t(\bar x;\epsilon):=U(s_a(\bar x),\epsilon)$
+distinguishes $e$ from $e'$ at pointed-zero input. Hence any quotient
+preserving all pointed-zero mixed-term evaluations must keep $e$ and $e'$
+in different classes.
+\end{proof}
+
+\begin{corollary}\label{cor:B14}
+Define three equivalence relations on \Ext{} by
+$e\sim^{\mathrm{fib}}_U e'\iff U(0,e)=U(0,e')$;
+$e\equiv^{pt}_{F,U}e'\iff\forall a\in R_0(F,U),\ U(a,e)=U(a,e')$;
+$e\sim^{\mathrm{col}}_U e'\iff\forall x\in D,\ U(x,e)=U(x,e')$. Then
+$\sim^{\mathrm{col}}_U\subseteq\equiv^{pt}_{F,U}\subseteq
+\sim^{\mathrm{fib}}_U$. Consequently, the reachable-profile quotient
+interpolates between the \UNKNOWN-fiber quotient and the full column
+quotient. Since $R_0(F,U)\subseteq D$ and $|D|=3$, one always has
+$|Q^{pt}_{F,U}|\le 3^{|R_0(F,U)|}\le 27$.
+\end{corollary}
+
+\begin{proof}[Proof sketch]
+The inclusion $\sim^{\mathrm{col}}_U\subseteq\equiv^{pt}_{F,U}$ holds
+because $R_0(F,U)\subseteq D$. The inclusion
+$\equiv^{pt}_{F,U}\subseteq\sim^{\mathrm{fib}}_U$ holds because
+$0\in R_0(F,U)$. The cardinality bound follows because a reachable profile
+is simply a map from $R_0(F,U)$ to the three-element set $D$.
+\end{proof}
+
+\begin{proposition}\label{prop:B15}
+Assume that the internal core contains a unary operation $\tau$ with
+$\tau(0)=0$, $\tau(1)=2$, $\tau(2)=1$. Suppose also that $U$ is nontrivial
+on the \UNKNOWN{} fiber, i.e.\ there exists $e\in\Ext$ such that
+$U(0,e)\in\{1,2\}$. Then $R_0(F,U)=D$. Consequently,
+$\equiv^{pt}_{F,U}=\sim^{\mathrm{col}}_U$. In particular, for the intended
+WCY-OC specialization with \NOTt{} internally available, any nontrivial
+open update saturates pointed-zero reachability and forces the
+reachable-profile quotient to coincide with the full column quotient.
+\end{proposition}
+
+\begin{proof}[Proof sketch]
+By definition, $0\in R_0(F,U)$. By the nontriviality hypothesis, some
+token yields either 1 or 2 from 0. Applying the involution $\tau$ then
+yields the other resolved value while still remaining inside the internal
+core. Hence all three states $0,1,2$ lie in $R_0(F,U)$, so $R_0(F,U)=D$.
+Once the reachable set is all of $D$, agreement on reachable profiles is
+exactly agreement on full columns.
+\end{proof}
+
+\begin{scopenote}
+This package is the first genuine lift beyond the one-step \UNKNOWN-fiber
+quotient: it governs arbitrary pointed-zero mixed-term evaluation, and in
+the WCY-OC-style nontrivial regime it can saturate to the full column
+quotient. It still does not treat arbitrary internal valuations as the
+ambient evaluation regime, nor does it develop classwise collapse
+phenomena.
+\end{scopenote}
+
+\section{Finite-Episode Event Bounds and Termination Conditions}
+
+\subsection{Genuine void-resolution events}
+
+\begin{definition}\label{def:C1}
+A genuine void-resolution event in episode $\tau$ is a transition step that
+resolves an explicitly unresolved state and consumes at least
+$\epsilon_{\min}>0$ units of the episode energy budget.
+\end{definition}
+
+The phrase ``genuine event'' excludes purely administrative bookkeeping
+steps that may occur between such events. The purpose of the definition is
+to isolate the load-bearing costed transitions from auxiliary free steps
+that may still need a separate well-foundedness argument.
+
+\subsection{Event-count lemma}
+
+\begin{lemma}\label{lem:C2}
+Assume a finite episode $\tau$ with $E_\tau<\infty$. If each genuine
+void-resolution event consumes at least $\epsilon_{\min}>0$, then the
+number of such events in $\tau$ is at most
+$\lfloor E_\tau/\epsilon_{\min}\rfloor$.
+\end{lemma}
+
+\begin{proof}
+Let $m$ denote the number of genuine void-resolution events that occur in
+$\tau$. By Definition~\ref{def:C1}, each such event consumes at least
+$\epsilon_{\min}$, so the total energy consumed by genuine events is at
+least $m\epsilon_{\min}$. Since the total available episode energy is at
+most $E_\tau$, one must have $m\epsilon_{\min}\le E_\tau$. Dividing by the
+positive scalar $\epsilon_{\min}$ yields $m\le E_\tau/\epsilon_{\min}$, and
+since $m$ is an integer, it follows that
+$m\le\lfloor E_\tau/\epsilon_{\min}\rfloor$.
+\end{proof}
+
+\subsection{Lexicographic termination lemma}
+
+\begin{lemma}\label{lem:C3}
+Assume the hypotheses of Lemma~\ref{lem:C2}. Let $W$ be a well-founded set
+with order $<_W$, and suppose each step of a void-resolution process
+carries an auxiliary administrative measure $w\in W$. Assume every step of
+the process satisfies exactly one of the following: it is a genuine
+void-resolution event and consumes at least $\epsilon_{\min}$, or it
+consumes no guaranteed positive event cost but strictly decreases the
+administrative measure $w$. Then every such process terminates.
+\end{lemma}
+
+\begin{proof}
+Let $N_\tau=\lfloor E_\tau/\epsilon_{\min}\rfloor$. By
+Lemma~\ref{lem:C2}, no process satisfying the standing energy hypothesis
+can contain more than $N_\tau$ genuine void-resolution events. For each
+process state $s$, let $n(s)$ denote the remaining number of genuine events
+that can still occur along any continuation of the current run without
+violating that bound. Associate to $s$ the lexicographic measure
+$\mu(s)=(n(s),w(s))\in\{0,1,\dots,N_\tau\}\times W$, ordered
+lexicographically: first by the natural-number coordinate, then by $<_W$
+when the first coordinate is equal. The set $\{0,1,\dots,N_\tau\}$ is
+finite, and the lexicographic product of a finite well-founded order with
+another well-founded order is again well-founded.
+
+Now consider any single process step from state $s$ to state $s'$. If the
+step is genuine, then one unit of the remaining event budget is spent, so
+$n(s')<n(s)$. If the step is administrative, then no guaranteed positive
+event cost is consumed, so the first coordinate does not increase, while
+the hypothesis gives $w(s')<_W w(s)$. In either case, $\mu(s')$ is strictly
+smaller than $\mu(s)$ in the lexicographic order. Therefore every step
+strictly decreases a well-founded measure. An infinite run would produce an
+infinite descending chain in a well-founded order, which is impossible.
+\end{proof}
+
+\subsection{Immediate corollaries}
+
+\begin{corollary}
+If every step of the process consumes at least $\epsilon_{\min}$, then the
+process terminates after at most $\lfloor E_\tau/\epsilon_{\min}\rfloor$
+steps.
+\end{corollary}
+
+\begin{corollary}
+If the administrative layer is finite-state and never revisits a previous
+state at fixed remaining event budget, then Lemma~\ref{lem:C3} applies.
+\end{corollary}
+
+\begin{proposition}[Canonical Instantiation]\label{prop:C6}
+Assume additionally that every emitted trace line in episode $\tau$ costs
+at least $\epsilon_{\mathrm{line}}>0$, and define
+$L_{\max}=\lfloor E_\tau/\epsilon_{\mathrm{line}}\rfloor$. For each
+process state $s$, let $L(s)$ denote the number of trace lines emitted so
+far, and assume each administrative step advances the trace by one line.
+Define the administrative measure $w(s)=L_{\max}-L(s)$ on the finite
+well-ordered set $W=\{0,1,\dots,L_{\max}\}$. Then the hypotheses of
+Lemma~\ref{lem:C3} are satisfied. Consequently every such process
+terminates.
+\end{proposition}
+
+\begin{proof}
+The set $W=\{0,1,\dots,L_{\max}\}$ is finite and therefore well-founded in
+the usual order. If a step is genuine, Lemma~\ref{lem:C3} already uses the
+decrease of the remaining event budget coordinate $n(s)$. If a step is
+administrative, then by hypothesis it emits exactly one further trace line,
+so $L(s')=L(s)+1$ and therefore
+$w(s')=L_{\max}-L(s)-1=w(s)-1<w(s)$. Thus administrative steps strictly
+decrease the auxiliary coordinate, while genuine steps strictly decrease
+the event-budget coordinate. Lemma~\ref{lem:C3} therefore applies with this
+explicit choice of $W$ and $w$.
+\end{proof}
+
+Equivalently, one may take $L_{\max}$ as a primitive finite trace-length
+bound on the episode rather than deriving it from a positive per-line cost.
+The present proposition is recorded only at appendix level, because the
+main text intentionally states Theorem~\ref{thm:energy} in the narrower
+event-bound form.
+
+These corollaries and Proposition~\ref{prop:C6} explain the precise
+boundary between the proven event bound and stronger full-process
+termination claims. The main manuscript therefore states only
+Lemma~\ref{lem:C2}-level content in theorem form and leaves the
+lexicographic strengthening in the appendix, where its additional
+hypotheses can be named explicitly.
+
+\section{Pair Capacity, State-Preserving Branch, and Two-Rail Geometry}
+
+\subsection{Scope of the appendix}
+
+The main text keeps Theorem~\ref{thm:coupling} narrow: it is about
+realizations of negation that preserve concurrent readability of source and
+target information. This appendix supplies only the local support needed
+for that claim and for Proposition~\ref{prop:swap}. Appendix~D does three
+things: it identifies why executed involutory negation requires readable
+pair capacity; it isolates the state-preserving two-readout branch used by
+Theorem~\ref{thm:coupling}; and it recovers the WCY-OC two-rail fixed/flip
+geometry and the OC specialization used by Proposition~\ref{prop:swap}. It
+does \emph{not} import a broader conflict theorem package, classify
+alternative carrier regimes, or develop the general ambient
+rail-permutation theory as part of the present paper.
+
+\subsection{Involutions and executed negation}
+
+\begin{definition}
+A map $\sigma:D\to D$ on a finite set $D$ is an involution if
+$\sigma\circ\sigma=\mathrm{id}_D$. It is nontrivial if there exists
+$x\in D$ with $\sigma(x)\ne x$.
+\end{definition}
+
+\begin{definition}\label{def:D2}
+By a classical execution of an involution $\sigma:D\to D$ we mean a
+realized process in which, at some local stage of execution, the currently
+consumed input token and the produced output token are jointly readable by
+the mechanism itself.
+\end{definition}
+
+This definition concerns execution rather than bare extensional
+specification. It therefore excludes merely stipulating the graph of
+$\sigma$ externally and destructive-overwrite descriptions that erase the
+input before a readable output/input pair ever exists inside the executing
+medium.
+
+\subsection{Pair-capacity necessity}
+
+\begin{theorem}[Pair-Typed Necessity of Executed Involutory Negation]
+\label{thm:D3}
+Let $\sigma:D\to D$ be a nontrivial involution on a finite domain $D$. Then
+every classical execution of $\sigma$ requires jointly readable
+input/output pair capacity. More precisely, such an execution induces a
+readable image inside the product type $D\times D$, and that image contains
+the graph carrier $\Gamma_\sigma=\{(x,\sigma(x)):x\in D\}$. Accordingly,
+executed involutory negation cannot be realized on a single collapsed
+unreadable carrier alone.
+\end{theorem}
+
+\begin{proof}
+Because the execution is classical in the sense of
+Definition~\ref{def:D2}, there exists a local stage at which the mechanism
+can read both the currently consumed input token and the produced output
+token. That readable pair already determines a map into $D\times D$. Since
+the executed transformation is $\sigma$, the readable image must include
+the pair $(x,\sigma(x))$ for every input that is genuinely executed. Hence
+the graph carrier $\Gamma_\sigma$ is contained in the readable image. A
+single collapsed unreadable carrier cannot support that jointly readable
+pair structure, so it cannot by itself realize the execution regime under
+discussion.
+\end{proof}
+
+\subsection{State-preserving branch}
+
+\begin{definition}\label{def:D4}
+Let $N:D\to D$ be a negation map. An explicit state-preserving realization
+of $N$ consists of: a carrier $X$, an encoding $\eta:D\to X$, a
+realization update $\widetilde N:X\to X$, a readable source projection
+$\pi_{\mathrm{src}}:X\to D$, and a readable target projection
+$\pi_{\mathrm{tgt}}:X\to D$, such that for every $x\in D$ one has
+$\pi_{\mathrm{src}}(\widetilde N(\eta(x)))=x$ and
+$\pi_{\mathrm{tgt}}(\widetilde N(\eta(x)))=N(x)$.
+\end{definition}
+
+\begin{lemma}[Graph Realization of the State-Preserving Branch]
+\label{lem:D5}
+Every explicit state-preserving realization admits a faithful two-readout
+image in $D\times D$, namely the graph carrier
+$\Gamma_N=\{(x,N(x)):x\in D\}$.
+\end{lemma}
+
+\begin{proof}
+Apply the two readable projections to the realized state. The map
+$x\longmapsto(\pi_{\mathrm{src}}(\widetilde N(\eta(x))),\,
+\pi_{\mathrm{tgt}}(\widetilde N(\eta(x))))$ is exactly $x\mapsto(x,N(x))$.
+Hence the realized state has a faithful readable image in $D\times D$.
+\end{proof}
+
+\begin{corollary}
+If negation is required to preserve a readable source component while
+simultaneously materializing readable complementary content, then the
+realized state must admit at least a product-like two-readout
+representation.
+\end{corollary}
+
+\begin{proof}
+Apply Lemma~\ref{lem:D5}.
+\end{proof}
+
+\subsection{Two-rail swap}
+
+The case used directly in WCY-OC is the two-rail swap
+$P(e_+,e_-)=(e_-,e_+)$.
+
+\begin{proposition}\label{prop:D7}
+For the two-rail swap, the fixed-point set is the diagonal
+$\Delta=\{(v,v):v\in V\}$.
+\end{proposition}
+
+\begin{proof}
+By definition, $P(e_+,e_-)=(e_+,e_-)$ iff $e_+=e_-$. Hence the fixed-point
+set is exactly the diagonal.
+\end{proof}
+
+In the binary OC specialization $V=\{0,1\}$, the diagonal states are
+$(0,0)$ and $(1,1)$. These are interpreted as the directionless states
+\UNKNOWN{} and \CONFLICT.
+
+\subsection{Linear algebra of the swap involution}
+
+Now pass from the discrete carrier to $\mathbb{R}^2$. The swap map is
+represented by the matrix
+$P=\begin{bmatrix}0&1\\1&0\end{bmatrix}$.
+
+\begin{proposition}\label{prop:D8}
+The eigenspaces of $P$ are: $\Fix(P)=\mathrm{span}\{(1,1)\}$ with
+eigenvalue $+1$; $\Flip(P)=\mathrm{span}\{(1,-1)\}$ with eigenvalue $-1$.
+Hence $\mathbb{R}^2=\Fix(P)\oplus\Flip(P)$.
+\end{proposition}
+
+\begin{proof}
+Direct calculation gives $P(1,1)=(1,1)$ and $P(1,-1)=(-1,1)=-(1,-1)$. The
+two vectors are linearly independent, so they form an eigenbasis of
+$\mathbb{R}^2$ for the involution $P$.
+\end{proof}
+
+\begin{corollary}\label{cor:D9}
+Every rail state $(e_+,e_-)\in\mathbb{R}^2$ can be written uniquely as
+$(e_+,e_-)=s(1,1)+d(1,-1)$ with $s=(e_++e_-)/2$ and $d=(e_+-e_-)/2$. Under
+$P$, the strength coordinate $s$ is preserved and the direction coordinate
+$d$ changes sign.
+\end{corollary}
+
+\begin{proof}
+Expand $(e_+,e_-)$ in the eigenbasis from Proposition~\ref{prop:D8} and
+solve for the coefficients.
+\end{proof}
+
+\subsection{OC specialization and role in the main theorem}
+
+Under the binary dual-rail specialization used in the OC interpretation:
+$\UNKNOWN=(0,0)$, $\mathrm{TRUE}=(1,0)$, $\mathrm{FALSE}=(0,1)$,
+$\CONFLICT=(1,1)$. The unresolved and conflicting states are diagonal fixed
+points, while the resolved pair has equal strength and opposite direction.
+This is the OC specialization of Corollary~\ref{cor:D9}.
+
+Accordingly, Appendix~D supports the main text in three local steps:
+Theorem~\ref{thm:D3} identifies the readable pair capacity required by
+executed involutory negation; Lemma~\ref{lem:D5} and its corollary recover
+the state-preserving branch used by Theorem~\ref{thm:coupling};
+Propositions~\ref{prop:D7}, \ref{prop:D8}, and Corollary~\ref{cor:D9}
+provide the diagonal/fixed-line and fixed/flip geometry used by
+Proposition~\ref{prop:swap}. This is the full support role of the appendix
+in the present paper.
+
+\section{Artifact-to-Theory and Formalization Mapping}
+
+\subsection{Mapping table}
+
+This edition ships the completed Lean~4 companion; the mapping below
+reflects the actual artifact.
+
+\begin{center}\small
+\begin{tabular}{>{\raggedright\arraybackslash}p{2.6cm}>{\raggedright\arraybackslash}p{3.2cm}>{\raggedright\arraybackslash}p{4.4cm}>{\raggedright\arraybackslash}p{3.6cm}}
+\toprule
+\textbf{Theorem-layer object} & \textbf{Lean witness} & \textbf{What is
+machine-checked} & \textbf{Remaining paper-level part}\\
+\midrule
+Theorem~\ref{thm:T1} obstruction profile &
+\texttt{Ternary}, \texttt{Theory} (+ audit replay \S A) &
+generator preservation, clone-closure Lemma~A.4
+(\texttt{t0\_is\_clone}), \texttt{F\_subset\_T0}, $T_0=\Pol(\{0\})$; the
+escape witnesses and $\theta$-survival exhaustively replayed &
+the broader manuscript framing about obstruction scope\\
+\addlinespace
+Theorem~\ref{thm:conservative} typed \IG &
+\texttt{InformationGate} &
+Definitions B.1--B.2 as structures; Lemmas B.3--B.4; Theorem~2 parts
+(1)(2)(3) at full term level (inductive mixed term language; arbitrary
+$F\subseteq T_0$) &
+the quotient hierarchy B.5--B.15 (replayed at artifact level)\\
+\addlinespace
+Theorem~\ref{thm:energy} event bound &
+\texttt{Energy} &
+Lemma~C.2 (exact in common units), budget-failure contrapositive,
+canonical lexicographic package C.3/C.6 (linearized measure; constructive
+no-infinite-run) &
+the general well-founded-$W$ form of C.3\\
+\addlinespace
+Theorem~\ref{thm:coupling} state-preserving negation &
+\texttt{Swap} (Realization) &
+Definition D.4; Lemma D.5; corollary shape &
+Theorem D.3's execution-level premise (Definition D.2 is semi-formal by
+design)\\
+\addlinespace
+Proposition~\ref{prop:swap} swap geometry &
+\texttt{Swap}, \texttt{OcSpecialization} &
+fixed/flip decomposition, unique decomposition, diagonal fixed-point test,
+OC four-state specialization --- in exact doubled-integer coordinates &
+the $\mathbb{R}^2$-phrasing (content identical)\\
+\addlinespace
+--- (beyond the paper) &
+\texttt{Coatom} &
+$T_0$ is a maximal clone (coatom) on $D$, self-contained kernel proof &
+not claimed by this paper\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\subsection{Verification discipline}
+
+The Lean companion is core-only (no mathlib), with no \texttt{sorry}, no
+\texttt{axiom} declarations, and no \texttt{native\_decide}; the shipped
+\texttt{axcheck.log} records the per-theorem \texttt{\#print axioms}
+output of a clean build (every theorem at most \texttt{[propext,
+Quot.sound]}; several finite facts axiom-free). The audit replay
+exhaustively re-checks the finite claims listed in
+Section~\ref{sec:artifacts}. The paper-level ternary negation of Section~2
+is $\NOTt(0)=0$, $\NOTt(1)=2$, $\NOTt(2)=1$, and it is this map that all
+witnesses and Lean statements use.
+
+\subsection{What remains paper-level}
+
+The quotient hierarchy of Appendix~B.9--B.15 and the general well-founded
+form of Lemma~\ref{lem:C3} are stated and proved in the manuscript with
+standard techniques; they are replayed at artifact level but not yet
+term-level mechanized. Theorem~\ref{thm:D3} rests on the semi-formal
+execution Definition~\ref{def:D2} by design. Nothing else in the theorem
+layer is unmechanized.
+
+\begin{thebibliography}{9}
+\bibitem{belnap} N.~D. Belnap. \emph{A useful four-valued logic.} In
+Modern Uses of Multiple-Valued Logic, pages 8--37. Springer, 1977.
+doi:10.1007/978-94-010-1161-7\_2.
+\bibitem{bennett} C.~H. Bennett. \emph{Logical reversibility of
+computation.} IBM J.~Res.~Dev., 17(6):525--532, 1973.
+doi:10.1147/rd.176.0525.
+\bibitem{landauer} R.~Landauer. \emph{Irreversibility and heat generation
+in the computing process.} IBM J.~Res.~Dev., 5(3):183--191, 1961.
+doi:10.1147/rd.53.0183.
+\bibitem{lau} D.~Lau. \emph{Function Algebras on Finite Sets.} Springer,
+2006. doi:10.1007/3-540-36023-9.
+\bibitem{post} E.~L. Post. \emph{The Two-Valued Iterative Systems of
+Mathematical Logic.} Princeton University Press, 1942.
+doi:10.1515/9781400882366.
+\bibitem{rosenberg} I.~G. Rosenberg. \emph{Complete sets of operations for
+finite algebras.} Mathematische Nachrichten, 44(1--6):253--258, 1970.
+doi:10.1002/mana.19700440120.
+\bibitem{shannon} C.~E. Shannon. \emph{A mathematical theory of
+communication.} Bell System Technical Journal, 27(3--4):379--423,
+623--656, 1948. doi:10.1002/j.1538-7305.1948.tb01338.x.
+\bibitem{vanditmarsch} H.~van Ditmarsch, W.~van der Hoek, and B.~Kooi.
+\emph{Dynamic Epistemic Logic.} Springer, 2008.
+doi:10.1007/978-1-4020-5839-4.
+\end{thebibliography}
+
+\paragraph{Companion releases.}
+W.~C. Yang, \emph{The Price of NOT on \textsf{D4}} (Paper~II; the
+quantitative sequel on the resolved block --- released alongside this paper:
+\url{https://github.com/ycmath/price-of-not-on-d4}); W.~C. Yang, \emph{The cohomological price of NOT}, Zenodo,
+DOI: 10.5281/zenodo.21775055 (the cohomological companion note).
+
+\section*{Authorship \& provenance}
+
+Won Chul Yang, independent researcher. This paper and its Lean companion
+were produced in collaboration with an AI research loop operated by the
+author (frontier language models --- Anthropic Claude family --- for
+discovery, formalization, and adversarial verification), \textbf{with the
+Lean~4 kernel as the final acceptance gate}. The completion of the Lean
+companion in this edition (the typed pointed-channel theorem at term
+level, the finite-energy package, and the swap geometry) followed a
+machine audit of the original manuscript's artifact map; the audit found
+no mathematical error in any layer. The author directed the research
+programme and verified the pipeline; in line with the author's
+research-ethics policy, no claim of academic priority is made beyond full
+disclosure of how the work was produced. Corrections are invited.
+
+Licenses: Apache-2.0 (Lean artifacts and verification scripts),
+CC~BY~4.0 (text).
+
+\end{document}

@@ -1,0 +1,28 @@
+'WcyOcLean.Ternary.F_subset_T0' depends on axioms: [propext, Quot.sound]
+'WcyOcLean.Ternary.t0_is_clone' depends on axioms: [propext, Quot.sound]
+'WcyOcLean.Ternary.preservation_closed' depends on axioms: [propext, Quot.sound]
+'WcyOcLean.Theory.t0_eq_pol_zero' depends on axioms: [propext, Quot.sound]
+'WcyOcLean.Theory.F_in_T0_and_polZero' depends on axioms: [propext, Quot.sound]
+'WcyOcLean.Coatom.generates_full' depends on axioms: [propext, Quot.sound]
+'WcyOcLean.Coatom.cloG_le' depends on axioms: [propext]
+'WcyOcLean.Coatom.t0_maximal' depends on axioms: [propext, Quot.sound]
+'WcyOcLean.Coatom.t0_proper' depends on axioms: [propext]
+'WcyOcLean.Coatom.t0_is_coatom' depends on axioms: [propext, Quot.sound]
+'WcyOcLean.InformationGate.gate_open_separation' depends on axioms: [propext]
+'WcyOcLean.InformationGate.closed_core_conservative' depends on axioms: [propext, Quot.sound]
+'WcyOcLean.InformationGate.pointed_zero' depends on axioms: [propext, Quot.sound]
+'WcyOcLean.InformationGate.external_source_necessity' depends on axioms: [propext, Quot.sound]
+'WcyOcLean.InformationGate.external_source_necessity_exists' depends on axioms: [propext, Quot.sound]
+'WcyOcLean.InformationGate.wcyoc_core_qualifies' depends on axioms: [propext, Quot.sound]
+'WcyOcLean.Energy.event_count_bound' depends on axioms: [propext, Quot.sound]
+'WcyOcLean.Energy.budget_failure' depends on axioms: [propext, Quot.sound]
+'WcyOcLean.Energy.lex_measure_decreases' does not depend on any axioms
+'WcyOcLean.Energy.no_infinite_run' depends on axioms: [propext, Quot.sound]
+'WcyOcLean.Swap.swap_s2' depends on axioms: [propext, Quot.sound]
+'WcyOcLean.Swap.swap_d2' depends on axioms: [propext, Quot.sound]
+'WcyOcLean.Swap.decompose_unique' depends on axioms: [propext, Quot.sound]
+'WcyOcLean.Swap.fix_iff_diagonal' depends on axioms: [propext]
+'WcyOcLean.Swap.graph_realization' does not depend on any axioms
+'WcyOcLean.Swap.readout_injective' does not depend on any axioms
+'WcyOcLean.OcSpecialization.oc_fixed_points' does not depend on any axioms
+'WcyOcLean.OcSpecialization.resolved_geometry' does not depend on any axioms
