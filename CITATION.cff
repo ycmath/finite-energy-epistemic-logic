@@ -4,9 +4,11 @@ title: "Finite-Energy Epistemic Logic with Conservative Pointed Extension and Ne
 authors:
   - family-names: "Yang"
     given-names: "Won Chul"
-version: "1.0.0"
+version: "1.0.3"
 date-released: 2026-08-05
-license: "Apache-2.0 AND CC-BY-4.0"
+license:
+  - Apache-2.0
+  - CC-BY-4.0
 repository-code: "https://github.com/ycmath/finite-energy-epistemic-logic"
 abstract: >
   A logic of explicit unresolved states in the ternary WCY-OC setting: T0 as
