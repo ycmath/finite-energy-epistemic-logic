@@ -1,6 +1,6 @@
 # Finite-Energy Epistemic Logic with Conservative Pointed Extension and Negation Geometry
 
-**Won Chul Yang** — Independent Researcher, Seoul, Republic of Korea — lamb5228@snu.ac.kr
+**Won Chul Yang** — Independent Researcher, Seoul, Republic of Korea — wcy0969@gmail.com
 
 *Public edition v1.0 (2026). Revised from the March 2026 preprint (an earlier
 draft circulated under the working title "Finite-energy epistemic logic with
@@ -1277,18 +1277,18 @@ DOI: 10.5281/zenodo.21775055 (the cohomological companion note).
 
 ## Authorship & provenance
 
-Won Chul Yang, independent researcher. This paper and its Lean companion
-were produced in collaboration with an AI research loop operated by the
-author (frontier language models — Anthropic Claude family — for discovery,
-formalization, and adversarial verification), **with the Lean 4 kernel as
-the final acceptance gate**. The completion of the Lean companion in this
-edition (the typed pointed-channel theorem at term level, the finite-energy
-package, and the swap geometry) followed a machine audit of the original
-manuscript's artifact map; the audit found no mathematical error in any
-layer. The author directed the research programme and verified the pipeline;
-in line with the author's research-ethics policy, no claim of academic
-priority is made beyond full disclosure of how the work was produced.
-Corrections are invited.
+Won Chul Yang, independent researcher. **This paper is the author's own
+research**: the mathematical content — the definitions, theorems, and
+proofs of the manuscript — is the author's original work. AI assistance
+(Anthropic Claude family) was used **only for the machine-verification
+layer**: the Lean 4 companion (including its completion in this edition)
+and the machine audit/replay of the author's proofs, with the Lean 4 kernel
+as the acceptance gate for that layer; the audit found no mathematical
+error in any layer. This division of labor differs from the author's two
+earlier AI-collaborative releases (cohomological-price-of-not and
+inversion-wilf-spi), which were produced in an AI research loop and are
+labeled accordingly. No claim of academic priority is made beyond full
+disclosure of how the work was produced. Corrections are invited.
 
 Licenses: Apache-2.0 (Lean artifacts and verification scripts),
 CC BY 4.0 (text).
