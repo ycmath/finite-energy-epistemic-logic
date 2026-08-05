@@ -6,5 +6,6 @@ authors:
 title: "Finite-Energy Epistemic Logic with Conservative Pointed Extension and Negation Geometry"
 version: v1.0.4
 date-released: 2026-08-05
+doi: 10.5281/zenodo.21800031
 license: Apache-2.0
 repository-code: "https://github.com/ycmath/finite-energy-epistemic-logic"

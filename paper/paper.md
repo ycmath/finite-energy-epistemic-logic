@@ -1309,7 +1309,7 @@ design. Nothing else in the theorem layer is unmechanized.
 
 **Companion releases.** W. C. Yang, *The Price of NOT on D4* (Paper II; the
 quantitative sequel on the resolved block — released alongside this paper:
-https://github.com/ycmath/price-of-not-on-d4);
+https://github.com/ycmath/price-of-not-on-d4, DOI: 10.5281/zenodo.21800033);
 W. C. Yang, *The cohomological price of NOT*, Zenodo,
 DOI: 10.5281/zenodo.21775055 (the cohomological companion note).
 

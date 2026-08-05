@@ -2,6 +2,8 @@
 
 **Won Chul Yang** — public edition v1.0 (2026)
 
+DOI: [10.5281/zenodo.21800031](https://doi.org/10.5281/zenodo.21800031)
+
 A logic of explicit unresolved states with one exact boundary: when a
 resolved state becomes reachable from universal internal zero under typed
 open update without changing the closed T₀-preserving core. Four main
@@ -70,7 +72,8 @@ lake build
 
 - *The Price of NOT on D4* (Paper II — the quantitative sequel on the
   resolved block, released alongside this paper):
-  https://github.com/ycmath/price-of-not-on-d4.
+  https://github.com/ycmath/price-of-not-on-d4
+  (DOI: 10.5281/zenodo.21800033).
 - *The cohomological price of NOT* —
   https://github.com/ycmath/cohomological-price-of-not
   (DOI: 10.5281/zenodo.21775055).
