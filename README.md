@@ -4,6 +4,8 @@
 
 DOI: [10.5281/zenodo.21800031](https://doi.org/10.5281/zenodo.21800031)
 
+Part of the [Dual-Rail Carrier Program](https://github.com/ycmath/dual-rail-carrier-program) &mdash; the series hub (map, citation DAG, DOIs, release standards).
+
 A logic of explicit unresolved states with one exact boundary: when a
 resolved state becomes reachable from universal internal zero under typed
 open update without changing the closed T₀-preserving core. Four main
