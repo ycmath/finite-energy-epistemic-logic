@@ -78,7 +78,7 @@ lake build
   (DOI: 10.5281/zenodo.21800033).
 - *The cohomological price of NOT* —
   https://github.com/ycmath/cohomological-price-of-not
-  (DOI: 10.5281/zenodo.21775055).
+  (DOI: 10.5281/zenodo.21774597).
 
 Note: an earlier draft of this paper circulated under the working title
 "Finite-energy epistemic logic with T0-preserving open updates"; citations
